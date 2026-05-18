@@ -1,0 +1,51 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local environment variables
+.env
+.env.*
+
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+
+# Mypy / pip cache
+.mypy_cache/
+.cache/
+
+# Editor/IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker overrides & local compose files
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Database files (local sqlite, etc.)
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Project-specific local data
+postgres_data/
+
