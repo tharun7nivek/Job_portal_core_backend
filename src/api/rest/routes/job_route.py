@@ -40,8 +40,8 @@ async def get_jobs_admin(
 
 @router.post("/postjobs")
 async def post_job(
+    job: job_schema.JobCreate,
     db: AsyncSession = Depends(get_db_dependency()),
-    job: job_schema.JobCreate = Depends(),
     current_admin=Depends(get_current_admin_user),
 ):
     service = JobService(db)
@@ -49,8 +49,8 @@ async def post_job(
 
 @router.post("/updatejobs")
 async def update_job(
+    job: job_schema.JobUpdate,
     db: AsyncSession = Depends(get_db_dependency()),
-    job: job_schema.JobUpdate = Depends(),
     current_admin=Depends(get_current_admin_user),
 ):
     service=JobService(db)
@@ -58,8 +58,8 @@ async def update_job(
 
 @router.post("/publishjobs")
 async def publish_job(
+    job: job_schema.JobPublish,
     db: AsyncSession = Depends(get_db_dependency()),
-    job: job_schema.JobPublish = Depends(),
     current_admin=Depends(get_current_admin_user),
 ):
     service=JobService(db)
@@ -67,8 +67,8 @@ async def publish_job(
 
 @router.post("/closejobs")
 async def close_job(
+    job: job_schema.JobClose,
     db: AsyncSession = Depends(get_db_dependency()),
-    job: job_schema.JobClose = Depends(),
     current_admin=Depends(get_current_admin_user),
 ):
     service=JobService(db)
@@ -76,8 +76,8 @@ async def close_job(
 
 @router.post("/softdeletejobs")
 async def soft_delete_job(
+    job: job_schema.JobSoftDelete,
     db: AsyncSession = Depends(get_db_dependency()),
-    job: job_schema.JobSoftDelete = Depends(),
     current_admin=Depends(get_current_admin_user),
 ):
     service=JobService(db)
