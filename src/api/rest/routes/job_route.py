@@ -36,7 +36,7 @@ async def get_jobs_admin(
     current_admin=Depends(get_current_admin_user),
 ):
     service = JobService(db)
-    return await service.get_all_jobs_service()
+    return await service.get_all_jobs_admin_service()
 
 @router.post("/postjobs")
 async def post_job(
@@ -45,7 +45,7 @@ async def post_job(
     current_admin=Depends(get_current_admin_user),
 ):
     service = JobService(db)
-    return await service.post_job_service(job)
+    return await service.post_job_service(job,current_admin)
 
 @router.post("/updatejobs")
 async def update_job(
