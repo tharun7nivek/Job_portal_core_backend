@@ -1,4 +1,4 @@
-from .rest.app import app
+from src.api.rest.app import app
 
 if __name__ == "__main__":
     import uvicorn
