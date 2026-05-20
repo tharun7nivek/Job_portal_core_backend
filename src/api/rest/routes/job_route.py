@@ -1,3 +1,9 @@
+"""Routes for job CRUD and lifecycle endpoints.
+
+Filtering endpoints have been moved to `filter_route.py`. This module
+keeps per-job operations and admin job management endpoints.
+"""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.api.core.exceptions.job_exceptions import JobNotFoundException
@@ -8,14 +14,6 @@ from src.api.utils.auth_verification import get_current_user, get_current_admin_
 
 router = APIRouter(tags=["jobs"])
 
-#User functions
-@router.get("/jobs",response_model=list[job_schema.JobListApplicant])
-async def get_jobs(
-    db: AsyncSession = Depends(get_db_dependency()),
-    current_user=Depends(get_current_user),
-):
-    service = JobService(db)
-    return await service.get_all_jobs_service()
 
 @router.get("/jobs/{job_id}",response_model=job_schema.JobGetApplicant)
 async def get_job(
@@ -23,29 +21,29 @@ async def get_job(
     db: AsyncSession = Depends(get_db_dependency()),
     current_user=Depends(get_current_user),
 ):
+    """Return the specified visible job for applicants.
+
+    Raises `JobNotFoundException` when the job does not exist or is not
+    visible.
+    """
     service = JobService(db)
     job=await service.get_job_by_id_service(job_id)
     if job:
         return job
     raise JobNotFoundException(job_id)
 
-#Admin functions
-@router.get("/admin/jobs",response_model=list[job_schema.JobListAdmin])
-async def get_jobs_admin(
-    db: AsyncSession = Depends(get_db_dependency()),
-    current_admin=Depends(get_current_admin_user),
-):
-    service = JobService(db)
-    return await service.get_all_jobs_admin_service()
 
-@router.post("/postjobs")
+# Admin functions
+@router.post("/jobs")
 async def post_job(
     job: job_schema.JobCreate,
     db: AsyncSession = Depends(get_db_dependency()),
     current_admin=Depends(get_current_admin_user),
 ):
+    """Create a new job (admin only)."""
     service = JobService(db)
     return await service.post_job_service(job,current_admin)
+
 
 @router.post("/updatejobs")
 async def update_job(
@@ -53,8 +51,10 @@ async def update_job(
     db: AsyncSession = Depends(get_db_dependency()),
     current_admin=Depends(get_current_admin_user),
 ):
+    """Update an existing job (admin only)."""
     service=JobService(db)
     return await service.update_job_service(job)
+
 
 @router.post("/publishjobs")
 async def publish_job(
@@ -62,8 +62,10 @@ async def publish_job(
     db: AsyncSession = Depends(get_db_dependency()),
     current_admin=Depends(get_current_admin_user),
 ):
+    """Publish a job (set status to OPEN)."""
     service=JobService(db)
     return await service.publish_job_service(job)
+
 
 @router.post("/closejobs")
 async def close_job(
@@ -71,8 +73,10 @@ async def close_job(
     db: AsyncSession = Depends(get_db_dependency()),
     current_admin=Depends(get_current_admin_user),
 ):
+    """Close a job (admin only)."""
     service=JobService(db)
     return await service.close_job_service(job)
+
 
 @router.post("/softdeletejobs")
 async def soft_delete_job(
@@ -80,6 +84,7 @@ async def soft_delete_job(
     db: AsyncSession = Depends(get_db_dependency()),
     current_admin=Depends(get_current_admin_user),
 ):
+    """Soft-delete a job (admin only)."""
     service=JobService(db)
     return await service.soft_delete_job_service(job)
 

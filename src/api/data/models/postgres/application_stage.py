@@ -1,3 +1,5 @@
+"""SQLAlchemy model for application pipeline stages."""
+
 from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
@@ -7,6 +9,8 @@ from src.api.data.models.postgres.common import Base, StageStatus, timestamp_col
 
 
 class ApplicationStage(Base):
+    """A single ordered stage in an application's hiring workflow."""
+
     __tablename__ = "application_stages"
     __table_args__ = (
         UniqueConstraint("application_id", "stage_order", name="uq_application_stages_order"),

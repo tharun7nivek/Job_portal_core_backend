@@ -1,3 +1,9 @@
+"""Application business logic for applying, listing and stage management.
+
+The service validates applicant/admin workflows, coordinates repository
+operations and owns resume file storage path handling.
+"""
+
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,14 +26,19 @@ RESUME_STORAGE_DIR = Path(__file__).resolve().parents[2] / "data" / "storage" / 
 
 
 class ApplicationService:
+    """Coordinate application workflows between routes and repositories."""
+
     def __init__(self, db):
+        """Store the async database session used by repository instances."""
         self.db = db
 
     def _ensure_applicant(self, user):
+        """Raise when the current user is not an applicant."""
         if user.role != UserRole.APPLICANT:
             raise UnauthorizedException("Only applicants can access this resource")
 
     async def _store_resume(self, resume_file, applicant_user_id, job_id):
+        """Persist an uploaded resume and return its API-relative path."""
         resume_content = await resume_file.read()
         if not resume_content:
             raise ApplicationValidationException("Resume file is required")
@@ -41,6 +52,7 @@ class ApplicationService:
         return str(resume_path.relative_to(Path(__file__).resolve().parents[2]))
 
     def _resolve_resume_path(self, resume_url):
+        """Resolve a stored resume path while preventing access outside storage."""
         api_root = Path(__file__).resolve().parents[2]
         resume_path = (api_root / resume_url).resolve()
         storage_dir = RESUME_STORAGE_DIR.resolve()
@@ -50,6 +62,7 @@ class ApplicationService:
         return resume_path
 
     async def apply_to_job_service(self, job_id, resume_file, current_user):
+        """Apply the authenticated applicant to an open job with a resume."""
         self._ensure_applicant(current_user)
         applicant_repo = ApplicantRepository(self.db)
         profile = await applicant_repo.get_profile_by_user_id(current_user.id)
@@ -74,16 +87,19 @@ class ApplicationService:
         if not application:
             resume_path = Path(__file__).resolve().parents[2] / resume_url
             if resume_path.exists():
+                # Remove the uploaded file if DB creation failed after storage.
                 resume_path.unlink()
             raise DuplicateApplicationException()
         return application
 
     async def get_my_applications_service(self, current_user):
+        """Return applications belonging to the authenticated applicant."""
         self._ensure_applicant(current_user)
         repo = ApplicationRepository(self.db)
         return await repo.get_applications_by_user(current_user.id)
 
     async def get_my_application_service(self, application_id, current_user):
+        """Return one application owned by the authenticated applicant."""
         self._ensure_applicant(current_user)
         repo = ApplicationRepository(self.db)
         application = await repo.get_application_by_id_for_user(application_id, current_user.id)
@@ -92,6 +108,7 @@ class ApplicationService:
         return application
 
     async def get_applications_by_job_service(self, job_id):
+        """Return all applications for an existing job."""
         job_repo = JobRepository(self.db)
         job = await job_repo.get_job_by_id(job_id)
         if not job:
@@ -100,6 +117,7 @@ class ApplicationService:
         return await repo.get_applications_by_job(job_id)
 
     async def get_application_admin_service(self, application_id):
+        """Return full application details for admin views."""
         repo = ApplicationRepository(self.db)
         application = await repo.get_application_by_id(application_id)
         if not application:
@@ -107,14 +125,17 @@ class ApplicationService:
         return application
 
     async def get_my_resume_path_service(self, application_id, current_user):
+        """Return the stored resume path for the authenticated applicant."""
         application = await self.get_my_application_service(application_id, current_user)
         return self._resolve_resume_path(application.resume_url)
 
     async def get_resume_path_admin_service(self, application_id):
+        """Return the stored resume path for an admin application lookup."""
         application = await self.get_application_admin_service(application_id)
         return self._resolve_resume_path(application.resume_url)
 
     async def update_application_status_service(self, application_data):
+        """Update an application's current status."""
         repo = ApplicationRepository(self.db)
         application = await repo.update_application_status(application_data)
         if not application:
@@ -122,6 +143,7 @@ class ApplicationService:
         return application
 
     async def create_stage_service(self, stage_data, current_admin):
+        """Create an application stage and mark it current."""
         repo = ApplicationRepository(self.db)
         application = await repo.get_application_by_id(stage_data.application_id)
         if not application:
@@ -134,6 +156,7 @@ class ApplicationService:
         return stage
 
     async def update_stage_service(self, stage_data, current_admin):
+        """Update an application stage and optionally make it current."""
         repo = ApplicationRepository(self.db)
         stage = await repo.update_stage(stage_data, current_admin.id)
         if stage == "duplicate_stage_order":

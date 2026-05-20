@@ -1,3 +1,10 @@
+"""Schemas for job application creation, updates and responses.
+
+These models are used by application routes to validate incoming data
+and to serialize application-related database models for API
+responses.
+"""
+
 from datetime import datetime
 from decimal import Decimal
 
@@ -13,16 +20,22 @@ from src.api.data.models.postgres import (
 
 
 class ApplicationCreate(BaseModel):
+    """Input schema used when creating a job application."""
+
     job_id: int
     resume_url: str
 
 
 class ApplicationStatusUpdate(BaseModel):
+    """Input schema for changing an application's current status."""
+
     id: int
     current_status: ApplicationStatus
 
 
 class ApplicationStageCreate(BaseModel):
+    """Input schema for adding a stage to an application."""
+
     application_id: int
     stage_order: int
     stage_name: str
@@ -33,6 +46,8 @@ class ApplicationStageCreate(BaseModel):
 
 
 class ApplicationStageUpdate(BaseModel):
+    """Input schema for updating an existing application stage."""
+
     id: int
     stage_order: int | None = None
     stage_name: str | None = None
@@ -46,6 +61,8 @@ class ApplicationStageUpdate(BaseModel):
 
 
 class JobApplicationSummary(BaseModel):
+    """Compact job details embedded in application responses."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -68,6 +85,8 @@ class JobApplicationSummary(BaseModel):
 
 
 class ApplicantSummary(BaseModel):
+    """Compact applicant profile details for admin application responses."""
+
     model_config = ConfigDict(from_attributes=True)
 
     user_id: int
@@ -77,6 +96,8 @@ class ApplicantSummary(BaseModel):
 
 
 class ApplicationStageResponse(BaseModel):
+    """Response schema for an application stage."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -95,6 +116,8 @@ class ApplicationStageResponse(BaseModel):
 
 
 class ApplicationListApplicant(BaseModel):
+    """Applicant-facing application list item."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -111,19 +134,27 @@ class ApplicationListApplicant(BaseModel):
 
 
 class ApplicationDetailApplicant(ApplicationListApplicant):
+    """Applicant-facing application details including all stages."""
+
     stages: list[ApplicationStageResponse] = Field(default_factory=list)
 
 
 class ApplicationListAdmin(ApplicationListApplicant):
+    """Admin-facing application list item including applicant id."""
+
     applicant_user_id: int
 
 
 class ApplicationDetailAdmin(ApplicationDetailApplicant):
+    """Admin-facing application details with applicant profile summary."""
+
     applicant_user_id: int
     applicant_profile: ApplicantSummary | None = None
 
 
 class application_schema:
+    """Namespace wrapper preserving existing route import style."""
+
     ApplicationCreate = ApplicationCreate
     ApplicationStatusUpdate = ApplicationStatusUpdate
     ApplicationStageCreate = ApplicationStageCreate

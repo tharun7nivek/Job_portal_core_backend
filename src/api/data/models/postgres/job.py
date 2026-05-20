@@ -1,3 +1,5 @@
+"""SQLAlchemy model for job postings."""
+
 from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import relationship
@@ -8,6 +10,8 @@ from src.api.data.models.postgres.common import Base, EmploymentType, JobStatus,
 
 
 class Job(Base):
+    """Job posting created by an admin and shown to applicants when open."""
+
     __tablename__ = "jobs"
 
     id = Column(Integer, primary_key=True, index=True)

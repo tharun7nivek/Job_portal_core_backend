@@ -1,3 +1,10 @@
+"""Repository handling application records and stages.
+
+Provides methods to create and query `Application` and
+`ApplicationStage` objects. Internal helpers attach related
+applicant profile data and ensure stage lists are returned in order.
+"""
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -11,20 +18,26 @@ from src.api.data.models.postgres import (
 
 
 class ApplicationRepository:
+    """Database access for application entities and stages."""
+
     def __init__(self, db):
+        """Store the async database session used by repository methods."""
         self.db = db
 
     def _attach_applicant_profile(self, application):
+        """Attach a related `applicant_profile` attribute when loaded via joins."""
         if application and application.applicant_user:
             application.applicant_profile = application.applicant_user.applicant_profile
         return application
 
     def _sort_application_stages(self, application):
+        """Ensure `application.stages` is sorted by `stage_order` before returning."""
         if application and application.stages:
             application.stages.sort(key=lambda stage: stage.stage_order)
         return application
 
     async def get_application_by_job_and_user(self, job_id, applicant_user_id):
+        """Return an application for (job_id, applicant_user_id) pair or `None`."""
         result = await self.db.execute(
             select(Application).where(
                 Application.job_id == job_id,
@@ -34,6 +47,10 @@ class ApplicationRepository:
         return result.scalar_one_or_none()
 
     async def get_application_by_id(self, application_id):
+        """Load an application with related job, current stage and stages.
+
+        Also attaches applicant profile data when available and sorts stages.
+        """
         result = await self.db.execute(
             select(Application)
             .options(
@@ -48,6 +65,7 @@ class ApplicationRepository:
         return self._sort_application_stages(application)
 
     async def get_application_by_id_for_user(self, application_id, applicant_user_id):
+        """Return an application ensuring it belongs to the given user id."""
         result = await self.db.execute(
             select(Application)
             .options(
@@ -63,6 +81,7 @@ class ApplicationRepository:
         return self._sort_application_stages(result.scalar_one_or_none())
 
     async def get_applications_by_user(self, applicant_user_id):
+        """Return a list of applications for a user, newest first."""
         result = await self.db.execute(
             select(Application)
             .options(
@@ -75,6 +94,7 @@ class ApplicationRepository:
         return result.scalars().all()
 
     async def get_applications_by_job(self, job_id):
+        """Return a list of applications for a job, newest first."""
         result = await self.db.execute(
             select(Application)
             .options(
@@ -87,6 +107,11 @@ class ApplicationRepository:
         return result.scalars().all()
 
     async def create_application(self, application_data, applicant_user_id):
+        """Create an application record and return the fully loaded instance.
+
+        Handles unique constraint failures by returning `None` so callers
+        can interpret duplicates.
+        """
         application = Application(
             job_id=application_data.job_id,
             applicant_user_id=applicant_user_id,
@@ -103,6 +128,7 @@ class ApplicationRepository:
         return await self.get_application_by_id(application.id)
 
     async def update_application_status(self, application_data):
+        """Update the status of an application and return the updated instance."""
         application = await self.get_application_by_id(application_data.id)
         if not application:
             return None
@@ -113,12 +139,17 @@ class ApplicationRepository:
         return await self.get_application_by_id(application.id)
 
     async def get_stage_by_id(self, stage_id):
+        """Return an `ApplicationStage` by id or `None`."""
         result = await self.db.execute(
             select(ApplicationStage).where(ApplicationStage.id == stage_id)
         )
         return result.scalar_one_or_none()
 
     async def create_stage(self, stage_data, updated_by):
+        """Create a new stage for an application.
+
+        Returns `None` when a unique constraint (duplicate order) is hit.
+        """
         stage = ApplicationStage(
             application_id=stage_data.application_id,
             stage_order=stage_data.stage_order,
@@ -139,6 +170,7 @@ class ApplicationRepository:
         return stage
 
     async def update_stage(self, stage_data, updated_by):
+        """Update an application's stage and return it, or code for duplicates."""
         stage = await self.get_stage_by_id(stage_data.id)
         if not stage:
             return None
@@ -170,6 +202,7 @@ class ApplicationRepository:
         return stage
 
     async def set_current_stage(self, application_id, stage_id):
+        """Mark the provided `stage_id` as the current stage for an application."""
         application = await self.get_application_by_id(application_id)
         if not application:
             return None

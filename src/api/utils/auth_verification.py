@@ -1,3 +1,11 @@
+"""Authentication helpers for dependency injection.
+
+Provides `verify_access_token`, `get_current_user` and
+`get_current_admin_user` which are intended to be used as FastAPI
+dependencies in route handlers. Keeps JWT and DB lookup logic
+centralised for reuse.
+"""
+
 from fastapi import Depends
 from src.api.core.exceptions.job_exceptions import InvalidTokenException, UnauthorizedException
 from fastapi.security import OAuth2PasswordBearer
@@ -18,7 +26,12 @@ SECRET_KEY = settings.secret_key
 ALGORITHM = settings.algorithm
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
+
 def verify_access_token(token: str, credentials_exception):
+    """Decode and validate a JWT access token.
+
+    Returns a `TokenData` object on success or raises `credentials_exception`.
+    """
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         id = payload.get("user_id")
@@ -30,7 +43,12 @@ def verify_access_token(token: str, credentials_exception):
 
     return token_data
 
+
 async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(database.get_db)):
+    """FastAPI dependency to resolve the current authenticated user.
+
+    Raises `InvalidTokenException` if token is invalid or user missing/inactive.
+    """
     credentials_exception = InvalidTokenException()
 
     token_data = verify_access_token(token, credentials_exception)
@@ -45,6 +63,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
 
 
 async def get_current_admin_user(current_user: User = Depends(get_current_user)):
+    """FastAPI dependency that ensures the current user has an admin role."""
     admin_exception = UnauthorizedException()
 
     if current_user.role != UserRole.ADMIN:

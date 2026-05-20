@@ -1,3 +1,5 @@
+"""Command-line entry point for running the core backend API."""
+
 from src.api.rest.app import app
 
 if __name__ == "__main__":

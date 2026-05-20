@@ -1,3 +1,5 @@
+"""SQLAlchemy model for job applications."""
+
 from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
@@ -7,6 +9,8 @@ from src.api.data.models.postgres.common import Base, ApplicationStatus, timesta
 
 
 class Application(Base):
+    """Application submitted by an applicant for a specific job."""
+
     __tablename__ = "applications"
     __table_args__ = (
         UniqueConstraint("job_id", "applicant_user_id", name="uq_applications_job_applicant"),

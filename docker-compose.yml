@@ -15,7 +15,7 @@ services:
       - "8001:8001"
     volumes:
       - .:/app
-    command: sh -c "uvicorn src.api.main:app --host 0.0.0.0 --port 8001 --reload"
+    command: sh -c "/opt/venv/bin/uvicorn src.api.main:app --host 0.0.0.0 --port 8001 --reload"
     networks:
       - auth_backend_job_portal_network
 
