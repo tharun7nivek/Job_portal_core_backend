@@ -1,3 +1,10 @@
+"""Applicant profile routes.
+
+Endpoints for applicants to manage their profile and for admins to
+retrieve applicant profiles. Business logic is delegated to
+`ApplicantService`.
+"""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +21,10 @@ async def get_my_profile(
     db: AsyncSession = Depends(get_db_dependency()),
     current_user=Depends(get_current_user),
 ):
+    """Return the current applicant's profile.
+
+    Requires authentication and that the user is an applicant.
+    """
     service = ApplicantService(db)
     return await service.get_my_profile_service(current_user)
 
@@ -24,6 +35,7 @@ async def create_my_profile(
     db: AsyncSession = Depends(get_db_dependency()),
     current_user=Depends(get_current_user),
 ):
+    """Create the current applicant's profile."""
     service = ApplicantService(db)
     return await service.create_my_profile_service(profile, current_user)
 
@@ -34,6 +46,7 @@ async def update_my_profile(
     db: AsyncSession = Depends(get_db_dependency()),
     current_user=Depends(get_current_user),
 ):
+    """Update the current applicant's profile."""
     service = ApplicantService(db)
     return await service.update_my_profile_service(profile, current_user)
 
@@ -47,5 +60,6 @@ async def get_applicant_profile_admin(
     db: AsyncSession = Depends(get_db_dependency()),
     current_admin=Depends(get_current_admin_user),
 ):
+    """Admin-only: retrieve an applicant profile by user id."""
     service = ApplicantService(db)
     return await service.get_applicant_profile_service(applicant_user_id)

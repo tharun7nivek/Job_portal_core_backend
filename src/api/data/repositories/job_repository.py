@@ -1,28 +1,33 @@
+"""Repository for core job CRUD operations.
+
+This module contains create, read and state-change operations for
+`Job` objects. Filtering/searching logic has been moved to
+`filter_repository.py`.
+"""
+
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 
 from src.api.data.models.postgres import Job, JobStatus
 
+
 class JobRepository:
+    """Handles database-level job creation and lifecycle operations.
+
+    Args:
+        db: Async SQLAlchemy session/connection used to execute queries.
+    """
+
     def __init__(self, db):
+        """Store the async database session used by repository methods."""
         self.db = db
-
-    async def get_all_jobs(self):
-        result = await self.db.execute(select(Job))
-        return result.scalars().all()
-
-    async def get_visible_jobs(self):
-        result = await self.db.execute(
-            select(Job).where(
-                Job.status == JobStatus.OPEN,
-                Job.is_deleted.is_(False),
-                Job.is_active.is_(True),
-            )
-        )
-        return result.scalars().all()
     
     async def post_job(self, job_data, created_by):
+        """Create and persist a new `Job` record.
+
+        Returns the created `Job` instance after commit and refresh.
+        """
         new_job = Job(
             title=job_data.title,
             department=job_data.department,
@@ -47,10 +52,12 @@ class JobRepository:
         return new_job
     
     async def get_job_by_id(self, job_id):
+        """Return a `Job` by its primary key, or `None` if not found."""
         result = await self.db.execute(select(Job).where(Job.id == job_id))
         return result.scalar_one_or_none()
 
     async def get_visible_job_by_id(self, job_id):
+        """Return a visible `Job` (open, not deleted and active) by id."""
         result = await self.db.execute(
             select(Job).where(
                 Job.id == job_id,
@@ -62,6 +69,11 @@ class JobRepository:
         return result.scalar_one_or_none()
 
     async def update_job(self,job_data):
+        """Update allowed fields on a `Job` record.
+
+        Fields present in `job_data` will overwrite existing values.
+        Returns the updated job or `None` if not found.
+        """
         result=await self.db.execute(select(Job).where(Job.id==job_data.id))
         job=result.scalar_one_or_none()
         if not job:
@@ -99,6 +111,7 @@ class JobRepository:
         return job
 
     async def publish_job(self, job_data):
+        """Publish a job and restore visibility flags."""
         result = await self.db.execute(select(Job).where(Job.id == job_data.id))
         job = result.scalar_one_or_none()
         if not job:
@@ -116,6 +129,7 @@ class JobRepository:
         return job
 
     async def close_job(self, job_data):
+        """Close a job, record the close reason and hide it from applicants."""
         result = await self.db.execute(select(Job).where(Job.id == job_data.id))
         job = result.scalar_one_or_none()
         if not job:
@@ -131,6 +145,7 @@ class JobRepository:
         return job
 
     async def soft_delete_job(self, job_data):
+        """Soft-delete a job without removing its database row."""
         result = await self.db.execute(select(Job).where(Job.id == job_data.id))
         job = result.scalar_one_or_none()
         if not job:

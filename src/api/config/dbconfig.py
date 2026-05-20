@@ -1,7 +1,11 @@
+"""Environment-backed configuration for the core backend."""
+
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
+    """Database and JWT settings loaded from environment variables."""
+
     database_hostname: str
     database_port: str
     database_password: str
@@ -12,6 +16,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
 
     class Config:
+        """Pydantic settings source configuration."""
+
         env_file = ".env"
 
 

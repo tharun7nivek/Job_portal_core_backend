@@ -1,3 +1,5 @@
+"""SQLAlchemy model for applicant profile details."""
+
 from sqlalchemy import Boolean, Column, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
@@ -6,6 +8,8 @@ from src.api.data.models.postgres.common import Base, timestamp_column
 
 
 class ApplicantProfile(Base):
+    """Profile details attached one-to-one to an applicant user."""
+
     __tablename__ = "applicant_profiles"
 
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)

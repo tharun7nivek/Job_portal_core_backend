@@ -1,3 +1,10 @@
+"""Pydantic schemas for job-related requests and responses.
+
+These models are used by route handlers to validate incoming data and
+to serialize database models into JSON responses. Use the `job_schema`
+namespace at the bottom to import groups of related classes.
+"""
+
 from datetime import datetime
 from decimal import Decimal
 
@@ -7,6 +14,8 @@ from src.api.data.models.postgres import EmploymentType, JobStatus, WorkMode
 
 
 class JobCreate(BaseModel):
+	"""Input schema for creating a job posting."""
+
 	title: str
 	department: str
 	branch_name: str | None = None
@@ -25,6 +34,8 @@ class JobCreate(BaseModel):
 
 
 class JobUpdate(BaseModel):
+	"""Input schema for partial job updates."""
+
 	id: int
 	title: str | None = None
 	department: str | None = None
@@ -43,19 +54,30 @@ class JobUpdate(BaseModel):
 
 
 class JobPublish(BaseModel):
+	"""Input schema for publishing a job."""
+
 	id: int
 
 
 class JobClose(BaseModel):
+	"""Input schema for closing a job."""
+
 	id: int
 	close_reason: str | None = None
 
 
 class JobSoftDelete(BaseModel):
+	"""Input schema for soft-deleting a job."""
+
 	id: int
 
 
 class JobListApplicant(BaseModel):
+	"""Response schema for applicant-facing job list items.
+
+	Uses `from_attributes=True` to allow direct conversion from SQLAlchemy
+	model instances via attribute access.
+	"""
 	model_config = ConfigDict(from_attributes=True)
 
 	id: int
@@ -76,6 +98,7 @@ class JobListApplicant(BaseModel):
 
 
 class JobGetApplicant(BaseModel):
+	"""Full job details exposed to applicants."""
 	model_config = ConfigDict(from_attributes=True)
 
 	id: int
@@ -99,6 +122,7 @@ class JobGetApplicant(BaseModel):
 
 
 class JobListAdmin(BaseModel):
+	"""Detailed job schema for admin views including meta fields."""
 	model_config = ConfigDict(from_attributes=True)
 
 	id: int
@@ -128,6 +152,8 @@ class JobListAdmin(BaseModel):
 
 
 class job_schema:
+	"""Namespace wrapper preserving existing route import style."""
+
 	JobCreate = JobCreate
 	JobUpdate = JobUpdate
 	JobPublish = JobPublish

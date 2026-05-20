@@ -1,3 +1,5 @@
+"""SQLAlchemy model for platform users."""
+
 from sqlalchemy import Boolean, Column, Enum, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
@@ -6,6 +8,8 @@ from src.api.data.models.postgres.common import Base, UserRole, timestamp_column
 
 
 class User(Base):
+    """User account with role, credentials and related job/application data."""
+
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)

@@ -1,3 +1,5 @@
+"""Async SQLAlchemy engine and session utilities for the core backend."""
+
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -24,6 +26,7 @@ SessionLocal = sessionmaker(
 
 
 async def get_db():
+    """Yield a database session and roll back on unhandled errors."""
     async with SessionLocal() as session:
         try:
             yield session
