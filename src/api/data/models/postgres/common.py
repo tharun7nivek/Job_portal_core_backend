@@ -19,6 +19,12 @@ class EmploymentType(PyEnum):
     CONTRACT = "CONTRACT"
 
 
+class WorkMode(PyEnum):
+    ONSITE = "ONSITE"
+    REMOTE = "REMOTE"
+    HYBRID = "HYBRID"
+
+
 class JobStatus(PyEnum):
     OPEN = "OPEN"
     CLOSED = "CLOSED"

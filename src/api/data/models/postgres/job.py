@@ -1,9 +1,10 @@
-from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
 from sqlalchemy.sql.sqltypes import TIMESTAMP
 
-from src.api.data.models.postgres.common import Base, EmploymentType, JobStatus, timestamp_column
+from src.api.data.models.postgres.common import Base, EmploymentType, JobStatus, WorkMode, timestamp_column
 
 
 class Job(Base):
@@ -12,7 +13,16 @@ class Job(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(150), nullable=False)
     department = Column(String(100), nullable=False)
-    location = Column(String(120), nullable=False)
+    branch_name = Column(String(120), nullable=True)
+    city = Column(String(120), nullable=True)
+    state = Column(String(120), nullable=True)
+    country = Column(String(120), nullable=True)
+    work_mode = Column(Enum(WorkMode, name="work_mode"), nullable=True)
+    experience_min = Column(Integer, nullable=True)
+    experience_max = Column(Integer, nullable=True)
+    skills = Column(ARRAY(String(80)), nullable=True)
+    salary_min = Column(Numeric(12, 2), nullable=True)
+    salary_max = Column(Numeric(12, 2), nullable=True)
     employment_type = Column(Enum(EmploymentType, name="employment_type"), nullable=False)
     description = Column(Text, nullable=False)
     status = Column(Enum(JobStatus, name="job_status"), nullable=False)

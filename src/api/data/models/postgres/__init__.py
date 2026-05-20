@@ -5,6 +5,7 @@ from src.api.data.models.postgres.common import (
 	JobStatus,
 	StageStatus,
 	UserRole,
+	WorkMode,
 	timestamp_column,
 )
 from src.api.data.models.postgres.applicant_profile import ApplicantProfile
@@ -17,6 +18,7 @@ __all__ = [
 	"Base",
 	"UserRole",
 	"EmploymentType",
+	"WorkMode",
 	"JobStatus",
 	"ApplicationStatus",
 	"StageStatus",
