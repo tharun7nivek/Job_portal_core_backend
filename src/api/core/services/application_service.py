@@ -6,6 +6,7 @@ operations and owns resume file storage path handling.
 
 from pathlib import Path
 from uuid import uuid4
+from datetime import datetime, timezone
 
 from src.api.core.exceptions.application_exceptions import (
     ApplicationNotFoundException,
@@ -15,7 +16,7 @@ from src.api.core.exceptions.application_exceptions import (
     ResumeNotFoundException,
 )
 from src.api.core.exceptions.job_exceptions import JobNotFoundException, UnauthorizedException
-from src.api.data.models.postgres import JobStatus, UserRole
+from src.api.data.models.postgres import ApplicationStatus, JobStatus, UserRole
 from src.api.data.repositories.applicant_repository import ApplicantRepository
 from src.api.data.repositories.application_repository import ApplicationRepository
 from src.api.data.repositories.job_repository import JobRepository
@@ -61,6 +62,13 @@ class ApplicationService:
             raise ResumeNotFoundException()
         return resume_path
 
+    def _ensure_job_accepts_applications(self, job):
+        """Validate job visibility rules shared by apply and reapply."""
+        if job.status != JobStatus.OPEN or job.is_deleted or not job.is_active:
+            raise ApplicationValidationException("Job is not open for applications")
+        if job.application_deadline and job.application_deadline < datetime.now(timezone.utc):
+            raise ApplicationValidationException("Application deadline has passed")
+
     async def apply_to_job_service(self, job_id, resume_file, current_user):
         """Apply the authenticated applicant to an open job with a resume."""
         self._ensure_applicant(current_user)
@@ -73,13 +81,22 @@ class ApplicationService:
         job = await job_repo.get_job_by_id(job_id)
         if not job:
             raise JobNotFoundException(job_id)
-        if job.status != JobStatus.OPEN or job.is_deleted or not job.is_active:
-            raise ApplicationValidationException("Job is not open for applications")
+        self._ensure_job_accepts_applications(job)
 
         repo = ApplicationRepository(self.db)
         existing_application = await repo.get_application_by_job_and_user(job_id, current_user.id)
         if existing_application:
-            raise DuplicateApplicationException()
+            if existing_application.current_status == ApplicationStatus.REJECTED:
+                raise ApplicationValidationException("Rejected applications cannot be reapplied")
+            if existing_application.is_active:
+                raise DuplicateApplicationException()
+            if existing_application.withdrawn_at is None:
+                raise DuplicateApplicationException()
+            if repo.has_scheduled_stage(existing_application):
+                raise ApplicationValidationException("Applications with scheduled stages cannot be reapplied")
+
+            resume_url = await self._store_resume(resume_file, current_user.id, job_id)
+            return await repo.reapply_application(existing_application, resume_url)
 
         resume_url = await self._store_resume(resume_file, current_user.id, job_id)
         application_data = ApplicationCreate(job_id=job_id, resume_url=resume_url)
@@ -142,8 +159,32 @@ class ApplicationService:
             raise ApplicationNotFoundException()
         return application
 
+    async def withdraw_application_service(self, application_data, current_user):
+        """Withdraw an application owned by the authenticated applicant."""
+        self._ensure_applicant(current_user)
+        repo = ApplicationRepository(self.db)
+        application = await repo.get_application_by_id_for_user(application_data.id, current_user.id)
+        if not application:
+            raise ApplicationNotFoundException()
+        if application.current_status == ApplicationStatus.REJECTED:
+            raise ApplicationValidationException("Rejected applications cannot be withdrawn")
+        if not application.is_active:
+            raise ApplicationValidationException("Application is already withdrawn")
+        if application.withdrawn_at is not None:
+            raise ApplicationValidationException("Reapplied applications cannot be withdrawn again")
+        if not application.job:
+            raise JobNotFoundException(application.job_id)
+        self._ensure_job_accepts_applications(application.job)
+        if repo.has_scheduled_stage(application):
+            raise ApplicationValidationException("Applications cannot be withdrawn after a stage is scheduled")
+
+        withdrawn_application = await repo.withdraw_application(application_data.id, current_user.id)
+        if not withdrawn_application:
+            raise ApplicationNotFoundException()
+        return withdrawn_application
+
     async def create_stage_service(self, stage_data, current_admin):
-        """Create an application stage and mark it current."""
+        """Create an application stage and optionally mark it current."""
         repo = ApplicationRepository(self.db)
         application = await repo.get_application_by_id(stage_data.application_id)
         if not application:
@@ -152,7 +193,8 @@ class ApplicationService:
         stage = await repo.create_stage(stage_data, current_admin.id)
         if not stage:
             raise ApplicationValidationException("Stage order already exists for this application")
-        await repo.set_current_stage(stage.application_id, stage.id)
+        if stage_data.make_current_stage:
+            await repo.set_current_stage(stage.application_id, stage.id)
         return stage
 
     async def update_stage_service(self, stage_data, current_admin):

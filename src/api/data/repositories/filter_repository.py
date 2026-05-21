@@ -5,6 +5,8 @@ that route and service layers stay thin. It exposes methods to fetch
 all jobs (admin view) and visible jobs (applicant view).
 """
 
+from datetime import datetime, timezone
+
 from sqlalchemy import func, or_, select
 
 from src.api.data.models.postgres import Job, JobStatus
@@ -91,8 +93,13 @@ class FilterRepository:
         # Applicant-facing: exact experience value
         if experience is not None:
             statement = statement.where(
-                Job.experience_min <= experience,
-                Job.experience_max >= experience,
+                or_(
+                    Job.experience_required.is_(False),
+                    (
+                        (Job.experience_min <= experience)
+                        & (Job.experience_max >= experience)
+                    ),
+                )
             )
 
         # Range-style filters
@@ -105,10 +112,18 @@ class FilterRepository:
 
         if min_salary is not None:
             # jobs paying at least min_salary (job.salary_max >= min_salary)
-            statement = statement.where(Job.salary_max >= min_salary)
+            statement = statement.where(
+                Job.salary_disclosed.is_(True),
+                Job.no_salary.is_(False),
+                Job.salary_max >= min_salary,
+            )
         if max_salary is not None:
             # jobs with salary_min <= max_salary
-            statement = statement.where(Job.salary_min <= max_salary)
+            statement = statement.where(
+                Job.salary_disclosed.is_(True),
+                Job.no_salary.is_(False),
+                Job.salary_min <= max_salary,
+            )
 
         return statement
 
@@ -180,6 +195,7 @@ class FilterRepository:
                 Job.status == JobStatus.OPEN,
                 Job.is_deleted.is_(False),
                 Job.is_active.is_(True),
+                or_(Job.application_deadline.is_(None), Job.application_deadline >= datetime.now(timezone.utc)),
             ),
             search,
         )

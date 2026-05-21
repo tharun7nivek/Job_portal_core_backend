@@ -1,6 +1,6 @@
 """SQLAlchemy model for job applications."""
 
-from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
 from sqlalchemy.sql.sqltypes import TIMESTAMP
@@ -23,6 +23,8 @@ class Application(Base):
     current_status = Column(Enum(ApplicationStatus, name="application_status"), nullable=False)
     current_stage_id = Column(Integer, ForeignKey("application_stages.id"), nullable=True)
     applied_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+    withdrawn_at = Column(TIMESTAMP(timezone=True), nullable=True)
+    rejected_reason = Column(Text, nullable=True)
     is_active = Column(Boolean, nullable=False, server_default=text("TRUE"))
     created_at = timestamp_column(created=True)
     updated_at = timestamp_column()

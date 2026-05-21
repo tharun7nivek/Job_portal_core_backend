@@ -31,6 +31,13 @@ class ApplicationStatusUpdate(BaseModel):
 
     id: int
     current_status: ApplicationStatus
+    rejected_reason: str | None = None
+
+
+class ApplicationWithdraw(BaseModel):
+    """Input schema for withdrawing an application."""
+
+    id: int
 
 
 class ApplicationStageCreate(BaseModel):
@@ -43,6 +50,8 @@ class ApplicationStageCreate(BaseModel):
     scheduled_at: datetime | None = None
     venue: str | None = None
     instructions: str | None = None
+    is_active: bool = True
+    make_current_stage: bool = False
 
 
 class ApplicationStageUpdate(BaseModel):
@@ -78,6 +87,10 @@ class JobApplicationSummary(BaseModel):
     skills: list[str] | None = None
     salary_min: Decimal | None = None
     salary_max: Decimal | None = None
+    salary_disclosed: bool
+    no_salary: bool
+    experience_required: bool
+    application_deadline: datetime | None = None
     employment_type: EmploymentType
     status: JobStatus
     close_reason: str | None = None
@@ -126,6 +139,8 @@ class ApplicationListApplicant(BaseModel):
     current_status: ApplicationStatus
     current_stage_id: int | None = None
     applied_at: datetime
+    withdrawn_at: datetime | None = None
+    rejected_reason: str | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -157,6 +172,7 @@ class application_schema:
 
     ApplicationCreate = ApplicationCreate
     ApplicationStatusUpdate = ApplicationStatusUpdate
+    ApplicationWithdraw = ApplicationWithdraw
     ApplicationStageCreate = ApplicationStageCreate
     ApplicationStageUpdate = ApplicationStageUpdate
     ApplicationStageResponse = ApplicationStageResponse
