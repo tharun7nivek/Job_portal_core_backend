@@ -69,6 +69,20 @@ async def download_my_resume(
     )
 
 
+@router.post(
+    "/applications/withdraw",
+    response_model=application_schema.ApplicationDetailApplicant,
+)
+async def withdraw_application(
+    application: application_schema.ApplicationWithdraw,
+    db: AsyncSession = Depends(get_db_dependency()),
+    current_user=Depends(get_current_user),
+):
+    """Withdraw an application owned by the authenticated user."""
+    service = ApplicationService(db)
+    return await service.withdraw_application_service(application, current_user)
+
+
 @router.get(
     "/admin/jobs/{job_id}/applications",
     response_model=list[application_schema.ApplicationListAdmin],

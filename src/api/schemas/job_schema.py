@@ -28,6 +28,10 @@ class JobCreate(BaseModel):
 	skills: list[str] | None = None
 	salary_min: Decimal | None = None
 	salary_max: Decimal | None = None
+	salary_disclosed: bool = True
+	no_salary: bool = False
+	experience_required: bool = True
+	application_deadline: datetime | None = None
 	employment_type: EmploymentType
 	description: str
 	status: JobStatus
@@ -49,6 +53,10 @@ class JobUpdate(BaseModel):
 	skills: list[str] | None = None
 	salary_min: Decimal | None = None
 	salary_max: Decimal | None = None
+	salary_disclosed: bool | None = None
+	no_salary: bool | None = None
+	experience_required: bool | None = None
+	application_deadline: datetime | None = None
 	employment_type: EmploymentType | None = None
 	description: str | None = None
 
@@ -93,6 +101,10 @@ class JobListApplicant(BaseModel):
 	skills: list[str] | None = None
 	salary_min: Decimal | None = None
 	salary_max: Decimal | None = None
+	salary_disclosed: bool
+	no_salary: bool
+	experience_required: bool
+	application_deadline: datetime | None = None
 	employment_type: EmploymentType
 	status: JobStatus
 
@@ -114,6 +126,10 @@ class JobGetApplicant(BaseModel):
 	skills: list[str] | None = None
 	salary_min: Decimal | None = None
 	salary_max: Decimal | None = None
+	salary_disclosed: bool
+	no_salary: bool
+	experience_required: bool
+	application_deadline: datetime | None = None
 	employment_type: EmploymentType
 	description: str
 	status: JobStatus
@@ -138,6 +154,10 @@ class JobListAdmin(BaseModel):
 	skills: list[str] | None = None
 	salary_min: Decimal | None = None
 	salary_max: Decimal | None = None
+	salary_disclosed: bool
+	no_salary: bool
+	experience_required: bool
+	application_deadline: datetime | None = None
 	employment_type: EmploymentType
 	description: str
 	status: JobStatus

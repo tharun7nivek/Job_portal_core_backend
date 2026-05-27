@@ -7,7 +7,7 @@ This module contains create, read and state-change operations for
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from src.api.data.models.postgres import Job, JobStatus
 
@@ -41,6 +41,10 @@ class JobRepository:
             skills=job_data.skills,
             salary_min=job_data.salary_min,
             salary_max=job_data.salary_max,
+            salary_disclosed=job_data.salary_disclosed,
+            no_salary=job_data.no_salary,
+            experience_required=job_data.experience_required,
+            application_deadline=job_data.application_deadline,
             employment_type=job_data.employment_type,
             description=job_data.description,
             status=job_data.status,
@@ -64,6 +68,7 @@ class JobRepository:
                 Job.status == JobStatus.OPEN,
                 Job.is_deleted.is_(False),
                 Job.is_active.is_(True),
+                or_(Job.application_deadline.is_(None), Job.application_deadline >= datetime.now(timezone.utc)),
             )
         )
         return result.scalar_one_or_none()
@@ -102,6 +107,14 @@ class JobRepository:
             job.salary_min=job_data.salary_min
         if job_data.salary_max is not None:
             job.salary_max=job_data.salary_max
+        if job_data.salary_disclosed is not None:
+            job.salary_disclosed=job_data.salary_disclosed
+        if job_data.no_salary is not None:
+            job.no_salary=job_data.no_salary
+        if job_data.experience_required is not None:
+            job.experience_required=job_data.experience_required
+        if "application_deadline" in job_data.model_fields_set:
+            job.application_deadline=job_data.application_deadline
         if job_data.employment_type is not None:
             job.employment_type=job_data.employment_type
         if job_data.description is not None:

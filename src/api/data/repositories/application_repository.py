@@ -5,6 +5,8 @@ Provides methods to create and query `Application` and
 applicant profile data and ensure stage lists are returned in order.
 """
 
+from datetime import datetime, timezone
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -39,12 +41,17 @@ class ApplicationRepository:
     async def get_application_by_job_and_user(self, job_id, applicant_user_id):
         """Return an application for (job_id, applicant_user_id) pair or `None`."""
         result = await self.db.execute(
-            select(Application).where(
+            select(Application)
+            .options(
+                selectinload(Application.job),
+                selectinload(Application.stages),
+            )
+            .where(
                 Application.job_id == job_id,
                 Application.applicant_user_id == applicant_user_id,
             )
         )
-        return result.scalar_one_or_none()
+        return self._sort_application_stages(result.scalar_one_or_none())
 
     async def get_application_by_id(self, application_id):
         """Load an application with related job, current stage and stages.
@@ -134,9 +141,39 @@ class ApplicationRepository:
             return None
 
         application.current_status = application_data.current_status
+        if application_data.current_status == ApplicationStatus.REJECTED:
+            application.rejected_reason = application_data.rejected_reason
+        else:
+            application.rejected_reason = None
         await self.db.commit()
         await self.db.refresh(application)
         return await self.get_application_by_id(application.id)
+
+    async def reapply_application(self, application, resume_url):
+        """Reactivate a withdrawn application with a new resume."""
+        application.resume_url = resume_url
+        application.current_status = ApplicationStatus.APPLIED
+        application.is_active = True
+        application.rejected_reason = None
+        await self.db.commit()
+        await self.db.refresh(application)
+        return await self.get_application_by_id(application.id)
+
+    async def withdraw_application(self, application_id, applicant_user_id):
+        """Mark an applicant-owned application as withdrawn."""
+        application = await self.get_application_by_id_for_user(application_id, applicant_user_id)
+        if not application:
+            return None
+
+        application.withdrawn_at = datetime.now(timezone.utc)
+        application.is_active = False
+        await self.db.commit()
+        await self.db.refresh(application)
+        return await self.get_application_by_id_for_user(application.id, applicant_user_id)
+
+    def has_scheduled_stage(self, application):
+        """Return True when any stage has been scheduled for an application."""
+        return bool(application and any(stage.scheduled_at is not None for stage in application.stages))
 
     async def get_stage_by_id(self, stage_id):
         """Return an `ApplicationStage` by id or `None`."""
@@ -159,6 +196,7 @@ class ApplicationRepository:
             venue=stage_data.venue,
             instructions=stage_data.instructions,
             updated_by=updated_by,
+            is_active=stage_data.is_active,
         )
         self.db.add(stage)
         try:
